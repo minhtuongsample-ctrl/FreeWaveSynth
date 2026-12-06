@@ -30,13 +30,13 @@ juce_add_plugin(FreeWaveSynth
     VST3_CATEGORIES Instrument Synth)
 
 target_sources(FreeWaveSynth PRIVATE
-    Source/PluginProcessor.cpp
-    Source/PluginProcessor.h
-    Source/PluginEditor.cpp
-    Source/PluginEditor.h
-    Source/Wavetable.h
-    Source/SynthVoice.h
-    Source/Theme.h)
+    PluginProcessor.cpp
+    PluginProcessor.h
+    PluginEditor.cpp
+    PluginEditor.h
+    Wavetable.h
+    SynthVoice.h
+    Theme.h)
 
 target_compile_definitions(FreeWaveSynth PUBLIC
     JUCE_WEB_BROWSER=0

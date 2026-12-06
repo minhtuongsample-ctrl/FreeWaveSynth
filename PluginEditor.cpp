@@ -71,7 +71,7 @@ FreeWaveEditor::FreeWaveEditor (FreeWaveProcessor& p)
              &subLevel, &noiseLevel, &master, &fxMix, &fxSize, &subShape, &subOct })
         addAndMakeVisible (c);
 
-    setSize (980, 640);
+    setSize (1000, 600);
 }
 
 FreeWaveEditor::~FreeWaveEditor() { setLookAndFeel (nullptr); }
@@ -119,14 +119,16 @@ void FreeWaveEditor::resized()
     auto r = getLocalBounds().reduced (m);
     r.removeFromTop (34);
 
-    // ---- Hàng 1: Osc A | Osc B | Filter ------------------------------------
-    auto row1 = r.removeFromTop (240);
-    auto aArea = row1.removeFromLeft (340);   row1.removeFromLeft (m);
-    auto bArea = row1.removeFromLeft (340);   row1.removeFromLeft (m);
+    // ---- Hàng 1 (nguồn âm -> lọc): OSC A | OSC B | SUB/NOISE | FILTER ----------
+    auto row1 = r.removeFromTop (230);
+    auto aArea = row1.removeFromLeft (290);  row1.removeFromLeft (m);
+    auto bArea = row1.removeFromLeft (290);  row1.removeFromLeft (m);
+    auto sArea = row1.removeFromLeft (150);  row1.removeFromLeft (m);
     auto fArea = row1;
 
     panels.push_back ({ "OSC A", aArea });
     panels.push_back ({ "OSC B", bArea });
+    panels.push_back ({ "SUB / NOISE", sArea });
     panels.push_back ({ "FILTER", fArea });
 
     auto oscLayout = [] (juce::Rectangle<int> a, WaveView& w, std::initializer_list<juce::Component*> k)
@@ -140,6 +142,12 @@ void FreeWaveEditor::resized()
     oscLayout (bArea, waveB, { &bWt, &bLevel, &bOct, &bSemi, &bFine, &bUni, &bDet });
 
     {
+        auto a = sArea; a.removeFromTop (26); a = a.reduced (8, 2);
+        subShape.setBounds (a.removeFromTop (40));
+        subOct.setBounds (a.removeFromTop (40));
+        placeGrid (a, { &subLevel, &noiseLevel }, 2);
+    }
+    {
         auto a = fArea; a.removeFromTop (28); a = a.reduced (8, 0);
         fType.setBounds (a.removeFromTop (40));
         placeGrid (a, { &fCut, &fRes, &fDrive, &fEnv }, 2);
@@ -147,8 +155,8 @@ void FreeWaveEditor::resized()
 
     r.removeFromTop (m);
 
-    // ---- Hàng 2: Env amp | Env filter | LFO1 | LFO2 ------------------------
-    auto row2 = r.removeFromTop (180);
+    // ---- Hàng 2 (điều khiển): AMP ENV | MOD ENV | LFO 1 | LFO 2 ------------------
+    auto row2 = r.removeFromTop (170);
     const int w4 = (row2.getWidth() - 3 * m) / 4;
     auto e1 = row2.removeFromLeft (w4); row2.removeFromLeft (m);
     auto e2 = row2.removeFromLeft (w4); row2.removeFromLeft (m);
@@ -156,14 +164,18 @@ void FreeWaveEditor::resized()
     auto l2 = row2;
 
     panels.push_back ({ "AMP ENV", e1 });
-    panels.push_back ({ "FILTER ENV", e2 });
+    panels.push_back ({ "MOD ENV", e2 });
     panels.push_back ({ "LFO 1", l1 });
     panels.push_back ({ "LFO 2", l2 });
+
+    // ADSR xếp thành 1 hàng ngang
+    for (Knob* k : std::initializer_list<Knob*> { &ampA, &ampD, &ampS, &ampR, &fltA, &fltD, &fltS, &fltR })
+        k->slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 50, 14);
 
     auto envLayout = [] (juce::Rectangle<int> a, std::initializer_list<juce::Component*> k)
     {
         a.removeFromTop (30);
-        placeGrid (a.reduced (6, 4), k, 2);
+        placeGrid (a.reduced (6, 8), k, 4);
     };
     envLayout (e1, { &ampA, &ampD, &ampS, &ampR });
     envLayout (e2, { &fltA, &fltD, &fltS, &fltR });
@@ -182,25 +194,22 @@ void FreeWaveEditor::resized()
 
     r.removeFromTop (m);
 
-    // ---- Hàng 3: Sub/Noise | Master/FX -------------------------------------
-    auto row3 = r.removeFromTop (150);
-    auto sArea = row3.removeFromLeft (row3.getWidth() / 2 - m / 2);
-    row3.removeFromLeft (m);
-    auto mArea = row3;
+    // ---- Hàng 3 (hiệu ứng + tổng): FX | MASTER ----------------------------------
+    auto row3 = r.removeFromTop (116);
+    auto mArea = row3.removeFromRight (130);
+    row3.removeFromRight (m);
+    auto xArea = row3;
 
-    panels.push_back ({ "SUB / NOISE", sArea });
-    panels.push_back ({ "MASTER / FX", mArea });
+    panels.push_back ({ "FX", xArea });
+    panels.push_back ({ "MASTER", mArea });
 
     {
-        auto a = sArea; a.removeFromTop (26); a = a.reduced (8, 2);
-        auto left = a.removeFromLeft (110);
-        subShape.setBounds (left.removeFromTop (a.getHeight() / 2));
-        subOct.setBounds (left);
-        placeGrid (a, { &subLevel, &noiseLevel }, 2);
+        auto a = xArea; a.removeFromTop (24); a = a.reduced (8, 0);
+        placeGrid (a.removeFromLeft (200), { &fxMix, &fxSize }, 2);
     }
     {
-        auto a = mArea; a.removeFromTop (26); a = a.reduced (8, 2);
-        placeGrid (a, { &master, &fxMix, &fxSize }, 3);
+        auto a = mArea; a.removeFromTop (24); a = a.reduced (8, 0);
+        master.setBounds (a);
     }
 
     repaint();
